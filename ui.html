@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeployDai — โค้ดในเครื่อง → เว็บจริง ใน 3 สเต็ป</title>
+<meta name="description" content="เครื่องมือพาโค้ดขึ้น GitHub และ deploy บน Cloudflare Pages — สแกนโปรเจคจริง รันคำสั่งให้จริง หรือใช้เป็นคู่มือก็ได้" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=IBM+Plex+Sans+Thai:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+:root{--ink:#111111;--paper:#fafaf7;--graphite:#3d3d3d;--ash:#8a8a8a;--mist:#e8e8e4;--white:#ffffff}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans Thai',sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.mono{font-family:'JetBrains Mono',monospace}
+.app{max-width:860px;margin:0 auto;padding:24px 20px 90px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0 18px;border-bottom:2px solid var(--ink);margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:'Archivo',sans-serif;font-weight:900;font-size:26px;letter-spacing:-0.01em}
+.brand .sub{font-size:13.5px;color:var(--graphite)}
+.pill{font-size:11px;border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:700}
+.pill.solid{background:var(--ink);color:var(--white)}
+.envbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;font-size:12.5px}
+.envbar span{border:1.5px solid var(--mist);border-radius:6px;padding:3px 10px;background:var(--white);color:var(--graphite)}
+.envbar span.ok{border-color:var(--ink);color:var(--ink);font-weight:700}
+.envbar button{font-family:inherit;font-size:12.5px;font-weight:700;border:1.5px solid var(--ink);background:none;border-radius:6px;padding:3px 12px;cursor:pointer}
+.envbar button:hover{background:var(--mist)}
+h2.title{font-family:'Archivo','IBM Plex Sans Thai',sans-serif;font-size:20px;font-weight:900;margin:4px 0 4px}
+.lead{font-size:14px;color:var(--graphite);margin-bottom:18px}
+.step{background:var(--white);border:1.5px solid var(--mist);border-radius:8px;padding:13px 16px;margin-bottom:10px}
+.step.now{border:2px solid var(--ink)}
+.step.done{opacity:.75}
+.step-top{display:flex;align-items:baseline;gap:10px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;flex:none;width:44px;text-align:center;border-radius:4px;padding:1px 0}
+.badge.done{background:var(--ink);color:var(--white)}
+.badge.now{border:1.5px solid var(--ink)}
+.badge.todo{border:1.5px solid var(--mist);color:var(--ash)}
+.step-title{font-size:15px;font-weight:700;flex:1}
+.step.done .step-title{text-decoration:line-through;text-decoration-thickness:1px;font-weight:500}
+.step-body{margin-top:8px;margin-left:54px;font-size:14px;color:var(--graphite)}
+.step-body a{color:var(--ink);font-weight:500}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;align-items:center}
+.run{font-family:inherit;font-size:14.5px;font-weight:700;background:var(--ink);color:var(--white);border:2px solid var(--ink);padding:8px 22px;border-radius:6px;cursor:pointer}
+.run:hover{background:var(--graphite)}.run:disabled{opacity:.5;cursor:default}
+.ghost{font-family:inherit;font-size:13px;font-weight:500;background:none;border:1.5px solid var(--ink);color:var(--ink);padding:7px 16px;border-radius:6px;cursor:pointer}
+.ghost:hover{background:var(--mist)}
+.cmd{display:flex;align-items:flex-start;gap:8px;background:var(--ink);color:var(--paper);border-radius:6px;padding:10px 12px;margin:8px 0;font-size:13px}
+.cmd pre{font-family:'JetBrains Mono',monospace;flex:1;overflow-x:auto;white-space:pre;line-height:1.7;font-size:12.5px}
+.cmd button{font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:700;flex:none;background:var(--paper);color:var(--ink);border:none;border-radius:4px;padding:4px 12px;cursor:pointer}
+.out{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--paper);border:1.5px solid var(--mist);border-radius:6px;padding:8px 12px;margin-top:8px;white-space:pre-wrap;max-height:180px;overflow:auto}
+.out.err{border-color:var(--ink)}
+input.txt{font-family:'JetBrains Mono',monospace;font-size:13.5px;padding:9px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--white);min-width:230px;outline:none}
+input.txt:focus{box-shadow:0 0 0 2px var(--mist)}
+.cfg{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.cfg td{border:1.5px solid var(--mist);padding:8px 12px;background:var(--white)}
+.cfg td:first-child{font-weight:700;width:42%}
+.note{border:1.5px solid var(--ink);border-radius:8px;background:var(--white);padding:12px 15px;margin:12px 0;font-size:13.5px}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:26px}
+.why-item{background:var(--white);border:1.5px solid var(--ink);border-radius:8px;padding:15px 17px;font-size:13.5px;color:var(--graphite)}
+.why-item b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
+.check{background:var(--white);border:1.5px solid var(--mist);border-radius:8px;padding:11px 14px;margin-bottom:9px;font-size:14px}
+.check.fail{border:2px solid var(--ink)}
+.check .fix{margin-top:8px;padding-top:8px;border-top:1px solid var(--mist);font-size:13px;color:var(--graphite)}
+.score{font-family:'Archivo',sans-serif;font-weight:900;font-size:36px}
+.score small{font-size:15px;color:var(--ash)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.seg button{font-family:inherit;font-size:13.5px;background:var(--white);border:1.5px solid var(--mist);color:var(--graphite);padding:7px 15px;cursor:pointer;border-radius:6px}
+.seg button.active{background:var(--ink);border-color:var(--ink);color:var(--white);font-weight:700}
+footer{margin-top:60px;padding-top:14px;border-top:1px solid var(--mist);font-size:12.5px;color:var(--ash);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+@media(max-width:620px){.step-body{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="app" id="app">กำลังโหลด…</div>
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+
+const S = {
+  mode: null,        // 'tool' | 'guide'
+  scan: null,        // /api/scan result
+  busy: false,
+  lastOut: {},       // action -> {ok, text}
+  checker: null,     // repo check result
+  checkerErr: null,
+  // guide-mode answers
+  g: { fw: 'vite', term: 'yes' },
+}
+
+// ---------- boot ----------
+async function boot() {
+  try {
+    const r = await fetch('/api/scan', { cache: 'no-store' })
+    if (r.ok) {
+      S.scan = await r.json()
+      if (S.scan.tool === 'deploydai') { S.mode = 'tool'; render(); return }
+    }
+  } catch (e) { /* static hosting — no backend */ }
+  S.mode = 'guide'
+  render()
+}
+
+async function rescan() {
+  const r = await fetch('/api/scan', { cache: 'no-store' })
+  S.scan = await r.json()
+  render()
+}
+
+async function act(action, extra) {
+  if (S.busy) return
+  S.busy = true; render()
+  try {
+    const r = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action }, extra || {})),
+    })
+    const out = await r.json()
+    S.lastOut[action] = { ok: out.ok, text: out.ok ? (out.stdout || 'สำเร็จ') : (out.stderr || out.error || 'ไม่สำเร็จ') }
+  } catch (e) {
+    S.lastOut[action] = { ok: false, text: String(e) }
+  }
+  S.busy = false
+  await rescan()
+}
+
+function copy(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const old = btn.textContent; btn.textContent = 'คัดลอกแล้ว ✓'
+    setTimeout(() => { btn.textContent = old }, 1500)
+  })
+}
+
+// ---------- phases (tool mode) ----------
+// 0 install-git · 1 gitignore · 2 init · 3 commit · 4 remote · 5 push · 6 done
+function phaseOf(sc) {
+  if (!sc.git) return 0
+  const needIgnore = sc.files.packageJson && !sc.files.gitignore
+  if (!sc.repo.isRepo) return needIgnore ? 1 : 2
+  if (needIgnore && sc.repo.commits === 0) return 1
+  if (sc.repo.commits === 0 || sc.repo.dirtyFiles > 0) return 3
+  if (!sc.repo.remote) return 4
+  if (sc.repo.unpushed === null || sc.repo.unpushed > 0) return 5
+  return 6
+}
+
+function cmdBlock(text) {
+  return '<div class="cmd"><pre>' + esc(text) + '</pre><button onclick="copy(this,' +
+    JSON.stringify(text).replace(/"/g, '&quot;') + ')">คัดลอก</button></div>'
+}
+
+function outBlock(action) {
+  const o = S.lastOut[action]
+  if (!o) return ''
+  return '<div class="out' + (o.ok ? '' : ' err') + '">' + esc(o.text) + '</div>'
+}
+
+function stepShell(i, phase, title, bodyHtml) {
+  const st = i < phase ? 'done' : i === phase ? 'now' : 'todo'
+  const badge = st === 'done' ? 'เสร็จ' : st === 'now' ? 'ตอนนี้' : 'รอ'
+  return '<div class="step ' + st + '"><div class="step-top">' +
+    '<span class="badge ' + st + '">' + badge + '</span>' +
+    '<span class="step-title">' + title + '</span></div>' +
+    (st === 'now' ? '<div class="step-body">' + bodyHtml + '</div>' : '') +
+    '</div>'
+}
+
+function toolView() {
+  const sc = S.scan
+  const phase = phaseOf(sc)
+  const busy = S.busy ? ' disabled' : ''
+  const repoName = sc.projectName
+  const remoteWeb = sc.repo.remote ? sc.repo.remote.replace(/\.git$/, '') : null
+
+  let steps = ''
+
+  steps += stepShell(0, phase, 'มี git ในเครื่อง' + (sc.git ? ' — ' + esc(sc.git) : ''),
+    sc.platform === 'win32'
+      ? 'ยังไม่พบ git — โหลดจาก <a href="https://git-scm.com/downloads" target="_blank">git-scm.com</a> ติดตั้งเสร็จแล้วปิด-เปิดเครื่องมือนี้ใหม่'
+      : 'ยังไม่พบ git — เปิด Terminal รัน:' + cmdBlock('xcode-select --install') + 'เสร็จแล้วกดสแกนใหม่ข้างบน')
+
+  steps += stepShell(1, phase, 'มีไฟล์ .gitignore กันของหลุด',
+    'กัน node_modules / .env / โฟลเดอร์ build ไม่ให้ขึ้น GitHub' +
+    '<div class="btnrow"><button class="run"' + busy + ' onclick="act(\'write_gitignore\')">สร้างให้เลย</button>' +
+    '<span style="font-size:12.5px;color:var(--ash)">เขียนไฟล์ .gitignore ในโฟลเดอร์นี้ — ไฟล์เดิม (ถ้ามี) แค่ถูกเติม ไม่ถูกลบ</span></div>' +
+    outBlock('write_gitignore'))
+
+  steps += stepShell(2, phase, 'โฟลเดอร์นี้เป็น git repo',
+    'เริ่มนับประวัติการแก้ไขของโปรเจคนี้' +
+    '<div class="btnrow"><button class="run"' + busy + ' onclick="act(\'git_init\')">git init ให้เลย</button>' +
+    '<span style="font-size:12.5px;color:var(--ash)">หรือรันเอง:</span></div>' + cmdBlock('git init -b main') +
+    outBlock('git_init'))
+
+  const commitBody = (sc.repo.isRepo && !sc.repo.hasIdentity)
+    ? 'git ต้องรู้ชื่อกับอีเมลก่อน commit แรก (ใช้เฉพาะ repo นี้):' +
+      '<div class="btnrow"><input class="txt" id="idname" placeholder="ชื่อ เช่น Awirut P."/>' +
+      '<input class="txt" id="idemail" placeholder="อีเมล GitHub"/>' +
+      '<button class="run"' + busy + ' onclick="act(\'set_identity\',{name:$(\'idname\').value,email:$(\'idemail\').value})">บันทึก</button></div>' +
+      outBlock('set_identity')
+    : 'เก็บไฟล์ทั้งหมด (' + (sc.repo.dirtyFiles || 'ทั้งโฟลเดอร์') + ' รายการที่เปลี่ยน) เป็น commit' +
+      '<div class="btnrow"><input class="txt" id="cmsg" value="first commit"/>' +
+      '<button class="run"' + busy + ' onclick="act(\'git_commit\',{message:$(\'cmsg\').value})">Commit ให้เลย</button></div>' +
+      cmdBlock('git add -A\ngit commit -m "first commit"') + outBlock('git_commit')
+  steps += stepShell(3, phase, 'โค้ดถูก commit ครบ', commitBody)
+
+  let remoteBody
+  if (sc.gh && sc.ghAuthed) {
+    remoteBody = 'เจอ GitHub CLI ที่ล็อกอินแล้ว — สร้าง repo + push จบในคลิกเดียว:' +
+      '<div class="btnrow"><input class="txt" id="ghname" value="' + esc(repoName) + '"/>' +
+      '<button class="run"' + busy + ' onclick="act(\'gh_create_push\',{name:$(\'ghname\').value})">สร้าง repo (Public) + Push</button></div>' +
+      outBlock('gh_create_push') +
+      '<div style="margin-top:10px;font-size:13px">หรือทำเองทีละขั้น: สร้างที่ <a href="https://github.com/new" target="_blank">github.com/new</a> แล้ววางลิงก์ด้านล่าง</div>' +
+      '<div class="btnrow"><input class="txt" id="rurl" placeholder="https://github.com/USER/REPO"/>' +
+      '<button class="ghost"' + busy + ' onclick="act(\'git_remote_add\',{url:$(\'rurl\').value})">เชื่อม remote</button></div>' +
+      outBlock('git_remote_add')
+  } else {
+    remoteBody = '1) สร้าง repo เปล่าที่ <a href="https://github.com/new" target="_blank">github.com/new</a> ' +
+      '(ตั้งชื่อ เช่น <span class="mono">' + esc(repoName) + '</span>, เลือก Public, <b>ไม่ต้อง</b>ติ๊ก Add README)<br/>' +
+      '2) วางลิงก์ repo ที่ได้ตรงนี้:' +
+      '<div class="btnrow"><input class="txt" id="rurl" placeholder="https://github.com/USER/REPO"/>' +
+      '<button class="run"' + busy + ' onclick="act(\'git_remote_add\',{url:$(\'rurl\').value})">เชื่อม remote ให้เลย</button></div>' +
+      outBlock('git_remote_add') +
+      (sc.gh ? '<div style="font-size:12.5px;color:var(--ash);margin-top:6px">ทางลัด: รัน <span class="mono">gh auth login</span> ใน terminal สักครั้ง แล้วเครื่องมือนี้จะสร้าง repo + push ให้จบในคลิกเดียว</div>' : '')
+  }
+  steps += stepShell(4, phase, 'เชื่อมกับ repo บน GitHub' + (sc.repo.remote ? ' — ' + esc(sc.repo.remote) : ''), remoteBody)
+
+  steps += stepShell(5, phase, 'push โค้ดขึ้น GitHub',
+    'ส่ง commit ทั้งหมดขึ้น GitHub — ครั้งแรกอาจมีหน้าต่างให้ล็อกอิน' +
+    '<div class="btnrow"><button class="run"' + busy + ' onclick="act(\'git_push\')">Push ให้เลย</button></div>' +
+    cmdBlock('git push -u origin main') + outBlock('git_push') +
+    (S.lastOut.git_push && !S.lastOut.git_push.ok
+      ? '<div class="note">push จากปุ่มไม่ผ่าน มักเป็นเรื่องล็อกอิน — เปิด Terminal ในโฟลเดอร์นี้แล้วรันคำสั่งข้างบนเอง GitHub จะพาล็อกอินผ่านเบราว์เซอร์</div>' : ''))
+
+  let after = ''
+  if (phase === 6) {
+    after = '<h2 class="title" style="margin-top:26px">โค้ดอยู่บน GitHub แล้ว — ต่อด้วย Cloudflare Pages</h2>' +
+      (remoteWeb ? '<p class="lead">repo: <a href="' + esc(remoteWeb) + '" target="_blank" class="mono">' + esc(remoteWeb) + '</a></p>' : '') +
+      cfGuide(sc.framework, sc.files.lockfile || 'npm', sc.buildScript) +
+      checkerView(remoteWeb)
+  }
+
+  return '<div class="envbar">' +
+    '<span class="ok mono">' + esc(sc.dirName) + '</span>' +
+    '<span class="' + (sc.git ? 'ok' : '') + '">git ' + (sc.git ? '✓' : '✗') + '</span>' +
+    '<span class="' + (sc.gh ? 'ok' : '') + '">gh ' + (sc.gh ? (sc.ghAuthed ? '✓ ล็อกอินแล้ว' : '✓ ยังไม่ล็อกอิน') : '✗') + '</span>' +
+    '<span>' + esc(sc.framework) + (sc.files.lockfile ? ' · ' + esc(sc.files.lockfile) : '') + '</span>' +
+    '<span>' + (sc.platform === 'darwin' ? 'macOS' : sc.platform === 'win32' ? 'Windows' : esc(sc.platform)) + '</span>' +
+    '<button onclick="rescan()">สแกนใหม่ ⟳</button></div>' +
+    (sc.dirIsSelf ? '<div class="note">กำลังชี้ที่โฟลเดอร์ของ DeployDai เอง — ตั้งใจไหม? ปกติรันใน<b>โฟลเดอร์โปรเจคของคุณ</b>: <span class="mono">cd โปรเจคคุณ && node ทาง/ไป/deploydai.js</span> หรือใช้ <span class="mono">--dir</span></div>' : '') +
+    '<h2 class="title">เส้นทางของโปรเจคนี้</h2>' +
+    '<p class="lead">สแกนจากโฟลเดอร์จริง — ทำข้อที่ขึ้น "ตอนนี้" แล้วระบบจะพาไปข้อถัดไปเอง ทุกปุ่มทำเฉพาะสิ่งที่เขียนไว้ ไม่มีคำสั่งอื่นแอบรัน</p>' +
+    steps + after
+}
+
+// ---------- Cloudflare guide ----------
+function cfGuide(fw, pm, buildScript) {
+  const preset = fw === 'vite' ? 'Vite' : fw === 'next' ? 'Next.js' : 'None'
+  const build = fw === 'static' ? '(เว้นว่าง — ไม่ต้อง build)'
+    : fw === 'next' ? 'npx @cloudflare/next-on-pages@1'
+      : buildScript ? pm + ' run build' : pm + ' run build'
+  const out = fw === 'static' ? '/' : fw === 'next' ? '.vercel/output/static' : 'dist'
+  return '<div class="note" style="margin-top:4px">' +
+    '<b>1.</b> สมัคร/ล็อกอิน <a href="https://dash.cloudflare.com" target="_blank">dash.cloudflare.com</a> (ฟรี ไม่ผูกบัตร)<br/>' +
+    '<b>2.</b> เมนู <b>Workers &amp; Pages → Create → Pages → Connect to Git</b> → เลือก repo<br/>' +
+    '<b>3.</b> กรอกตามนี้ (อ่านจากโปรเจคคุณแล้ว):' +
+    '<table class="cfg"><tr><td>Framework preset</td><td class="mono">' + preset + '</td></tr>' +
+    '<tr><td>Build command</td><td class="mono">' + esc(build) + '</td></tr>' +
+    '<tr><td>Build output directory</td><td class="mono">' + esc(out) + '</td></tr></table>' +
+    '<b>4.</b> Save and Deploy → รอ 1-2 นาที ได้ URL <span class="mono">ชื่อโปรเจค.pages.dev</span> — หลังจากนี้ push ใหม่ = deploy เอง' +
+    '</div>'
+}
+
+// ---------- repo checker (browser -> GitHub API) ----------
+async function checkRepo(input) {
+  S.checker = null; S.checkerErr = null; render()
+  const m = String(input).match(/github\.com\/([^\/\s]+)\/([^\/\s#?]+)/) || String(input).match(/^([\w.-]+)\/([\w.-]+)$/)
+  if (!m) { S.checkerErr = 'อ่านชื่อ repo ไม่ออก — ใส่ USER/REPO หรือลิงก์เต็ม'; render(); return }
+  const owner = m[1], repo = m[2].replace(/\.git$/, '')
+  const gh = async (p) => {
+    const r = await fetch('https://api.github.com' + p)
+    if (r.status === 404) throw 'notfound'
+    if (r.status === 403 || r.status === 429) throw 'rate'
+    if (!r.ok) throw 'http' + r.status
+    return r.json()
+  }
+  try {
+    const meta = await gh('/repos/' + owner + '/' + repo)
+    const contents = await gh('/repos/' + owner + '/' + repo + '/contents/?ref=' + meta.default_branch)
+    const names = contents.map((c) => c.name)
+    const lower = names.map((n) => n.toLowerCase())
+    const hasDir = (n) => contents.some((c) => c.type === 'dir' && c.name === n)
+    let pkg = null
+    const pe = contents.find((c) => c.name === 'package.json')
+    if (pe && pe.download_url) { try { pkg = await (await fetch(pe.download_url)).json() } catch (e) {} }
+    const lock = lower.includes('pnpm-lock.yaml') ? 'pnpm' : lower.includes('yarn.lock') ? 'yarn' : lower.includes('package-lock.json') ? 'npm' : null
+    const checks = []
+    const add = (s, t, f) => checks.push({ s, t, f })
+    add('pass', 'repo เข้าถึงได้ เป็น Public')
+    lower.some((n) => n.startsWith('readme')) ? add('pass', 'มี README') : add('warn', 'ไม่มี README', 'เขียนสั้น ๆ: โปรเจคทำอะไร รันยังไง ลิงก์ demo')
+    if (pkg && !lower.includes('.gitignore')) add('fail', 'ไม่มี .gitignore ทั้งที่เป็นโปรเจค Node', 'สร้างแล้วใส่ node_modules / dist / .env')
+    else if (lower.includes('.gitignore')) add('pass', 'มี .gitignore')
+    hasDir('node_modules') ? add('fail', 'node_modules ถูก commit ขึ้นมา', 'git rm -r --cached node_modules แล้ว commit + push') : add('pass', 'ไม่มี node_modules ใน repo')
+    const envF = names.find((n) => n === '.env' || (n.startsWith('.env.') && !/example|sample/.test(n)))
+    envF ? add('fail', 'พบ ' + envF + ' — เสี่ยง key รั่ว', 'git rm --cached ' + envF + ' แล้วเปลี่ยน key ทุกตัวทันที (ถือว่ารั่วแล้ว)') : add('pass', 'ไม่พบไฟล์ .env หลุด')
+    if (pkg && !lock) add('warn', 'ไม่มี lockfile', 'รัน pnpm install แล้ว commit pnpm-lock.yaml')
+    else if (lock) add('pass', 'มี lockfile (' + lock + ')')
+    if (pkg && pkg.scripts && pkg.scripts.build) add('pass', 'มี build script: ' + String(pkg.scripts.build).slice(0, 50))
+    else if (pkg) add('warn', 'ไม่มี scripts.build ใน package.json', 'Cloudflare จะไม่รู้วิธี build — เพิ่มตามเฟรมเวิร์กที่ใช้')
+    else if (lower.includes('index.html')) add('pass', 'เว็บ static — deploy ได้เลยไม่ต้อง build')
+    const pts = checks.reduce((s, c) => s + (c.s === 'pass' ? 1 : c.s === 'warn' ? 0.5 : 0), 0)
+    S.checker = { name: owner + '/' + repo, checks, score: Math.round(pts / checks.length * 100) }
+  } catch (e) {
+    S.checkerErr = e === 'notfound' ? 'ไม่พบ repo — สะกดถูกไหม? หรือเป็น Private (เครื่องมือเช็คได้เฉพาะ public)'
+      : e === 'rate' ? 'GitHub จำกัดจำนวนครั้ง/ชม. — รอสักพักแล้วลองใหม่' : 'เชื่อมต่อ GitHub ไม่ได้: ' + e
+  }
+  render()
+}
+
+function checkerView(prefill) {
+  let inner = '<div class="btnrow"><input class="txt" id="chk" style="flex:1" placeholder="USER/REPO หรือลิงก์เต็ม" value="' + esc(prefill || '') + '"/>' +
+    '<button class="run" onclick="checkRepo($(\'chk\').value)">เช็คความพร้อม repo</button></div>' +
+    '<div style="font-size:12px;color:var(--ash);margin-bottom:10px">เบราว์เซอร์คุณคุยกับ GitHub API ตรง ๆ — ใช้ได้กับ repo public ไม่ต้องล็อกอิน</div>'
+  if (S.checkerErr) inner += '<div class="note">' + esc(S.checkerErr) + '</div>'
+  if (S.checker) {
+    const c = S.checker
+    inner += '<div style="display:flex;gap:14px;align-items:center;margin:8px 0 12px"><span class="score">' + c.score + '<small>/100</small></span>' +
+      '<span style="font-size:13.5px"><b class="mono">' + esc(c.name) + '</b><br/>' +
+      (c.score >= 90 ? 'พร้อมมาก' : c.score >= 65 ? 'ใช้ได้ แต่เก็บตามรายการก่อนจะดี' : 'มีเรื่องต้องแก้ก่อน deploy') + '</span></div>'
+    inner += c.checks.map((k) =>
+      '<div class="check ' + k.s + '"><b class="mono" style="font-size:12px">' +
+      (k.s === 'pass' ? '[ผ่าน]' : k.s === 'warn' ? '[ควร]' : '[แก้]') + '</b> ' + esc(k.t) +
+      (k.f ? '<div class="fix">วิธีแก้: ' + esc(k.f) + '</div>' : '') + '</div>').join('')
+  }
+  return '<h2 class="title" style="margin-top:24px">เช็คสุขภาพ repo</h2>' + inner
+}
+
+// ---------- guide mode (static hosting fallback) ----------
+function guideView() {
+  const g = S.g
+  const fwOpts = [['static', 'HTML ธรรมดา'], ['vite', 'Vite (React/Vue/Svelte)'], ['next', 'Next.js'], ['node', 'อื่น ๆ (มี package.json)']]
+  const ign = 'node_modules\ndist\n.env\n.DS_Store'
+  let steps = ''
+  if (g.term === 'yes') {
+    steps = cmdStep('เช็คว่ามี git', 'git --version', 'ถ้าไม่มี: macOS รัน xcode-select --install / Windows โหลด git-scm.com') +
+      (g.fw !== 'static' ? cmdStep('สร้าง .gitignore', 'printf \'' + ign.replace(/\n/g, '\\n') + '\\n\' > .gitignore', 'กัน node_modules กับไฟล์ลับหลุด') : '') +
+      cmdStep('เริ่ม repo + commit แรก', 'git init -b main\ngit add -A\ngit commit -m "first commit"', '') +
+      textStep('สร้าง repo เปล่าบน GitHub', 'ไปที่ <a href="https://github.com/new" target="_blank">github.com/new</a> — Public, ไม่ต้องติ๊ก Add README') +
+      cmdStep('เชื่อมแล้ว push', 'git remote add origin https://github.com/USER/REPO.git\ngit push -u origin main', 'แทน USER/REPO ด้วยของคุณ — ครั้งแรกจะมีล็อกอินผ่านเบราว์เซอร์')
+  } else {
+    steps = textStep('ติดตั้ง GitHub Desktop', 'โหลดจาก <a href="https://desktop.github.com" target="_blank">desktop.github.com</a> แล้วล็อกอิน') +
+      (g.fw !== 'static' ? textStep('ลบ node_modules + สร้าง .gitignore', 'ลบโฟลเดอร์ node_modules ทิ้ง (ติดตั้งกลับได้ด้วย npm install) แล้วสร้างไฟล์ .gitignore เนื้อหา:' + cmdBlock(ign)) : '') +
+      textStep('เพิ่มโปรเจคเข้า GitHub Desktop', 'File → Add Local Repository → เลือกโฟลเดอร์ → create a repository') +
+      textStep('Commit แล้ว Publish', 'พิมพ์ข้อความ → Commit to main → Publish repository (เอาติ๊ก private ออกถ้าอยากให้คนเห็น)')
+  }
+  return '<div class="note"><b>โหมดคู่มือ</b> — อยากให้มัน<b>สแกนโปรเจคจริง + กดปุ่มรันให้เลย</b>? ' +
+    'clone เครื่องมือนี้ไปรันในเครื่อง (ฟรี ไม่ต้องติดตั้งอะไรนอกจาก Node):' +
+    cmdBlock('git clone https://github.com/RiwRiwara/DeployDai.git\ncd โปรเจคของคุณ\nnode ../DeployDai/deploydai.js') + '</div>' +
+    '<h2 class="title">โปรเจคของคุณเป็นแบบไหน?</h2>' +
+    '<div class="seg">' + fwOpts.map(([v, l]) => '<button class="' + (g.fw === v ? 'active' : '') + '" onclick="S.g.fw=\'' + v + '\';render()">' + l + '</button>').join('') + '</div>' +
+    '<h2 class="title">ถนัด Terminal ไหม?</h2>' +
+    '<div class="seg"><button class="' + (g.term === 'yes' ? 'active' : '') + '" onclick="S.g.term=\'yes\';render()">ใช้ Terminal ได้</button>' +
+    '<button class="' + (g.term === 'no' ? 'active' : '') + '" onclick="S.g.term=\'no\';render()">ไม่ใช้ (GitHub Desktop)</button></div>' +
+    steps +
+    '<h2 class="title" style="margin-top:24px">แล้วก็ deploy บน Cloudflare Pages</h2>' +
+    cfGuide(S.g.fw, 'npm', null) +
+    checkerView('') +
+    '<div class="why">' +
+    '<div class="why-item"><b>ไม่ต้องสมัครอะไรกับเรา</b>บัญชีที่ต้องมีคือ GitHub กับ Cloudflare (ฟรีทั้งคู่)</div>' +
+    '<div class="why-item"><b>โหมดเครื่องมือ = อัตโนมัติ</b>รันในเครื่องแล้วมันสแกนจริง กด Run จริง พาไปทีละข้อ</div>' +
+    '<div class="why-item"><b>โปร่งใสทั้งตัว</b>คำสั่งที่รันมีแค่ที่เห็นบนปุ่ม โค้ดเปิดอ่านได้ทุกบรรทัด</div></div>'
+}
+function cmdStep(title, cmd, note) {
+  return '<div class="step now"><div class="step-top"><span class="badge now">ทำ</span><span class="step-title">' + title + '</span></div>' +
+    '<div class="step-body">' + cmdBlock(cmd) + (note ? '<div style="font-size:13px">' + note + '</div>' : '') + '</div></div>'
+}
+function textStep(title, html) {
+  return '<div class="step now"><div class="step-top"><span class="badge now">ทำ</span><span class="step-title">' + title + '</span></div>' +
+    '<div class="step-body">' + html + '</div></div>'
+}
+
+// ---------- render ----------
+function render() {
+  const isTool = S.mode === 'tool'
+  $('app').innerHTML =
+    '<header><div class="brand"><h1>DEPLOYDAI</h1>' +
+    '<span class="sub">โค้ดในเครื่อง → เว็บจริงบนเน็ต ใน 3 สเต็ป</span></div>' +
+    '<span class="pill ' + (isTool ? 'solid' : '') + ' mono">' + (isTool ? 'TOOL MODE · in your machine' : 'GUIDE MODE') + '</span></header>' +
+    (isTool ? toolView() : guideView()) +
+    '<footer><span>' + (isTool ? 'ทำงานเฉพาะโฟลเดอร์ที่ระบุ · คำสั่ง whitelist · ฟังเฉพาะ 127.0.0.1' : 'ทำงานในเบราว์เซอร์ทั้งหมด · ไม่เก็บข้อมูลผู้ใช้') + ' · โค้ดเปิด</span><span class="mono">AIONEDAY</span></footer>'
+}
+
+boot()
+</script>
+</body>
+</html>
